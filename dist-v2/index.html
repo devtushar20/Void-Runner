@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Crect x='7' y='2' width='2' height='10' fill='%2300d8ff'/%3E%3Crect x='5' y='6' width='6' height='4' fill='%23266ef6'/%3E%3Crect x='3' y='9' width='10' height='3' fill='%23fff'/%3E%3Crect x='7' y='12' width='2' height='2' fill='%23ff922e'/%3E%3C/svg%3E" />
+  <meta name="description" content="Void Runner: Space Survival — Retro 1980s pixel-art arcade space shooter." />
+  <title>VOID RUNNER: SPACE SURVIVAL</title>
+  <link rel="stylesheet" href="styles/main.css?v=20261210-r5" />
+</head>
+
+<body>
+  <div id="game-shell" class="game-shell">
+    <!-- In-Game HUD (docked cleanly above the playable arena) -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-panel hud-vitals">
+          <div class="stat-row">
+            <span class="stat-label">HULL</span>
+            <div class="bar-track" aria-label="Hull Integrity">
+              <div id="hud-hp-fill" class="bar-fill hp-fill" style="width: 100%"></div>
+            </div>
+            <span id="hud-hp-text" class="stat-value">100/100</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">SHLD</span>
+            <div class="bar-track" aria-label="Shield Integrity">
+              <div id="hud-shield-fill" class="bar-fill shield-fill" style="width: 100%"></div>
+            </div>
+            <span id="hud-shield-text" class="stat-value">50/50</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">LVL <strong id="hud-level">1</strong></span>
+            <div class="bar-track xp-track" aria-label="Crystal Experience">
+              <div id="hud-xp-fill" class="bar-fill xp-fill" style="width: 0%"></div>
+            </div>
+            <span id="hud-xp-text" class="stat-value">0%</span>
+          </div>
+        </div>
+
+        <div class="hud-panel hud-center">
+          <div class="score-block">
+            <span class="mini-label">SCORE</span>
+            <span id="hud-score" class="score-value">0</span>
+          </div>
+          <div class="center-side">
+            <div class="center-meta">
+              <div class="center-meta-item"><span class="mini-label">WAVE</span><strong id="hud-wave">1</strong></div>
+              <div class="center-meta-item timer-meta"><span class="mini-label">SURVIVED</span><strong
+                  id="hud-timer">00:00</strong></div>
+            </div>
+            <div class="center-pills">
+              <span class="pill pill-best">BEST: <strong id="hud-highscore">0</strong></span>
+              <span id="hud-objective" class="pill pill-obj">GOAL: BOSS W5</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-panel hud-actions">
+          <div class="upgrade-badges">
+            <span class="badge" title="Weapon Tier">WPN <strong id="hud-weapon-lvl">1</strong></span>
+            <span class="badge" title="Thruster Speed">SPD <strong id="hud-speed-lvl">1</strong></span>
+          </div>
+          <div class="boost-indicator">
+            <span class="mini-label">BOOST</span>
+            <div class="bar-track boost-track">
+              <div id="hud-boost-fill" class="bar-fill boost-fill" style="width: 100%"></div>
+            </div>
+            <span class="mini-label skill-mini-label">SKILL [E]</span>
+            <div class="bar-track skill-track">
+              <div id="hud-skill-fill" class="bar-fill skill-fill" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="hud-icon-group">
+            <button id="btn-hud-mute" class="icon-btn icon-btn-sm" type="button" aria-label="Toggle Sound" title="Mute / Unmute">
+              <span id="hud-mute-glyph">SFX</span>
+            </button>
+            <button id="btn-fullscreen" class="icon-btn icon-btn-sm" type="button" aria-label="Toggle Fullscreen" title="Fullscreen">
+              <span>FS</span>
+            </button>
+            <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause Game" title="Pause (P / Esc)">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Power-Up Countdown Strip -->
+      <div id="powerup-hud" class="powerup-hud hidden" aria-hidden="true"></div>
+
+      <!-- Dedicated Boss Health Bar (visible during Boss encounters) -->
+      <div id="boss-hud" class="boss-hud hidden" aria-hidden="true">
+        <div class="boss-hud-header">
+          <span id="boss-hud-tag" class="boss-hud-tag">BOSS 1</span>
+          <strong id="boss-hud-name" class="boss-hud-name">CRIMSON DREADNOUGHT</strong>
+          <span id="boss-hud-hp-text" class="boss-hud-hp-text">760/760</span>
+        </div>
+        <div class="boss-bar-track" aria-label="Boss Hull Integrity">
+          <div id="boss-hp-fill" class="boss-hp-fill" style="width: 100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Responsive Arena Viewport Container (centered below HUD) -->
+    <div id="arena-stage" class="arena-stage">
+      <!-- Primary Game Canvas -->
+      <canvas id="game-canvas" aria-label="Void Runner Space Survival Game Arena"></canvas>
+
+      <!-- Transient Wave / Overdrive Banner -->
+      <div id="hud-banner" class="hud-banner hidden">
+        <span id="hud-banner-text">WAVE 1</span>
+      </div>
+
+      <!-- Skippable First-Run Visual Onboarding Prompt -->
+      <div id="hud-onboarding" class="hud-onboarding hidden" aria-live="polite">
+        <div id="hud-onboarding-text" class="hud-onboarding-visual"></div>
+        <button id="btn-dismiss-onboarding" class="onboarding-skip" type="button">OK</button>
+      </div>
+    </div>
+
+    <!-- Mobile Virtual Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+      <div id="joystick-zone" class="joystick-zone" aria-label="Movement Joystick">
+        <div id="joystick-base" class="joystick-base">
+          <span class="stick-tag">MOVE</span>
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div id="aim-zone" class="aim-zone" aria-label="Aiming Joystick">
+        <div id="aim-base" class="aim-base">
+          <span class="stick-tag stick-tag-aim">AIM</span>
+          <div id="aim-knob" class="aim-knob"></div>
+        </div>
+      </div>
+      <button id="btn-touch-fire" class="touch-action-btn fire-button" type="button" aria-label="Fire">
+        <span>FIRE</span>
+      </button>
+      <button id="btn-touch-boost" class="touch-action-btn boost-button" type="button" aria-label="Boost">
+        <span>BOOST</span>
+      </button>
+      <button id="btn-touch-skill" class="touch-action-btn skill-button" type="button" aria-label="Ship Skill">
+        <span>SKILL</span>
+      </button>
+    </div>
+
+    <!-- Arcade Title / Attract Screen -->
+    <section id="screen-title" class="overlay-screen title-screen">
+      <canvas id="title-stars" class="lobby-stars" aria-hidden="true"></canvas>
+      <div class="title-shell">
+        <header class="title-topbar">
+          <div class="title-credit-tag">1UP &nbsp; ARCADE EDITION</div>
+          <div class="title-coin-readout" title="Space Coins">
+            <span class="coin-icon">V</span>
+            <span class="title-coin-label">COINS</span>
+            <strong id="title-coins">0</strong>
+          </div>
+        </header>
+
+        <main class="title-stage">
+          <div class="title-left">
+            <canvas id="title-ship-canvas" width="480" height="480"
+              aria-label="Void Runner Pixel-Art Spaceship"></canvas>
+          </div>
+
+          <div class="title-right">
+            <div class="title-logo-wrap" aria-label="VOID RUNNER">
+              <canvas id="title-logo-canvas" width="490" height="168"></canvas>
+            </div>
+
+            <div class="title-highscore-block">
+              <div class="title-hs-label">HIGH SCORE</div>
+              <strong id="title-highscore" class="title-hs-value">0</strong>
+            </div>
+
+            <div class="title-cta-group">
+              <button id="btn-play-now" class="push-start-btn" type="button">
+                PLAY NOW
+              </button>
+              <button id="btn-push-start" class="title-secondary-btn" type="button">
+                HANGAR &amp; SHIPS
+              </button>
+            </div>
+
+            <div class="title-subhint">
+              SPACE / ENTER: PLAY NOW &nbsp;&bull;&nbsp; H: HANGAR
+            </div>
+
+            <footer class="title-footer">ORIGINAL GAME &bull; VOID RUNNER</footer>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- Ship Selection Screen -->
+    <section id="screen-menu" class="overlay-screen lobby-screen hidden" aria-hidden="true">
+      <canvas id="lobby-stars" class="lobby-stars" aria-hidden="true"></canvas>
+      <div class="lobby-shell">
+        <header class="lobby-header">
+          <div class="lobby-header-left">
+            <div class="lobby-menu-wrap">
+              <button id="btn-menu" class="pixel-icon-button" type="button" aria-label="Menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+              </button>
+              <nav id="lobby-dropdown" class="lobby-dropdown hidden" aria-label="Lobby menu">
+                <button id="btn-menu-controls" type="button">CONTROLS</button>
+                <button id="btn-menu-settings" type="button">SETTINGS</button>
+                <button id="btn-menu-shop" type="button">HANGAR SHOP</button>
+              </nav>
+            </div>
+            <button id="btn-back-title" class="title-back-btn" type="button" title="Back to Title Screen">TITLE</button>
+          </div>
+          <div class="pixel-logo" aria-label="Void Runner">
+            <span class="logo-void">VOID</span>
+            <strong class="logo-runner">RUNNER</strong>
+          </div>
+          <div class="coin-counter" title="Space Coins">
+            <span class="coin-icon">V</span>
+            <strong id="menu-coins">0</strong>
+            <button id="btn-coin-plus" class="coin-plus" type="button" aria-label="Open hangar shop">+</button>
+          </div>
+        </header>
+
+        <div class="lobby-main">
+          <aside class="lobby-records">
+            <span class="lobby-kicker">HIGH SCORE</span>
+            <strong id="menu-highscore" class="lobby-best-score">0</strong>
+            <div class="lobby-record-row">
+              <span>TIME</span><strong id="menu-besttime">00:00</strong>
+            </div>
+            <div class="lobby-record-row">
+              <span>WAVE</span><strong id="menu-bestwave">1</strong>
+            </div>
+            <div class="lobby-record-row">
+              <span>SALVAGE</span><strong id="menu-salvage">0</strong>
+            </div>
+          </aside>
+
+          <div class="ship-stage">
+            <div class="ship-stage-header">
+              <span class="ship-stage-label">SELECT SHIP</span>
+              <span id="ship-index-badge" class="ship-selected-badge">SHIP 1/3 &bull; SELECTED</span>
+            </div>
+            <button id="ship-prev" class="ship-arrow ship-arrow-left" type="button"
+              aria-label="Previous ship">&#9664;</button>
+            <div id="ship-preview" class="ship-preview ship-sharkfin" aria-live="polite">
+              <canvas id="ship-preview-canvas" width="320" height="260"></canvas>
+            </div>
+            <button id="ship-next" class="ship-arrow ship-arrow-right" type="button"
+              aria-label="Next ship">&#9654;</button>
+            <div class="ship-info">
+              <div id="ship-indicator-pips" class="ship-indicator-pips" aria-hidden="true"></div>
+              <span id="ship-subtitle" class="ship-subtitle">BALANCED</span>
+              <h2 id="ship-name">SHARKFIN</h2>
+              <p id="ship-ability">Stable all-round fighter</p>
+            </div>
+          </div>
+
+          <aside class="ship-panel">
+            <div class="stat-title">BULLETS</div>
+            <div id="ship-bullets" class="stat-pips" aria-label="Bullets stat"></div>
+            <div class="stat-title">SPEED</div>
+            <div id="ship-speed" class="stat-pips" aria-label="Speed stat"></div>
+            <div class="stat-title">SHIELD</div>
+            <div id="ship-shield" class="stat-pips" aria-label="Shield stat"></div>
+          </aside>
+        </div>
+
+        <div class="lobby-bottom">
+          <div class="difficulty-panel" aria-label="Difficulty">
+            <button class="difficulty-button" data-difficulty="EASY" type="button">EASY</button>
+            <button class="difficulty-button" data-difficulty="MEDIUM" type="button">MEDIUM</button>
+            <button class="difficulty-button" data-difficulty="HARD" type="button">HARD</button>
+          </div>
+          <button id="btn-start" class="play-button" type="button">
+            <span>START</span>
+            <small>LAUNCH MISSION</small>
+          </button>
+          <div class="lobby-utility">
+            <button id="btn-open-hangar-tab" class="utility-button" type="button">HANGAR</button>
+            <button id="btn-controls" class="utility-button" type="button">CONTROLS</button>
+            <button id="btn-settings" class="utility-button" type="button">SETTINGS</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls / How To Play Modal -->
+    <section id="screen-controls" class="overlay-screen hidden" aria-hidden="true">
+      <div class="modal-card">
+        <h2 class="modal-title">FLIGHT MANUAL</h2>
+        <div class="controls-grid">
+          <div class="control-box">
+            <h3>DESKTOP</h3>
+            <ul>
+              <li><strong>WASD / Arrow Keys</strong> — Thruster Flight</li>
+              <li><strong>Mouse</strong> — Aim your ship</li>
+              <li><strong>Left Mouse</strong> — Hold to fire</li>
+              <li><strong>Space / Shift</strong> — Quantum Boost Dash</li>
+              <li><strong>1 / 2 / 3</strong> — Quick-select Upgrades</li>
+              <li><strong>P / Esc</strong> — Pause Mission</li>
+            </ul>
+          </div>
+          <div class="control-box">
+            <h3>MOBILE / TOUCH</h3>
+            <ul>
+              <li><strong>Left Thumb</strong> — Virtual Analog Joystick</li>
+              <li><strong>BOOST Button</strong> — Evade &amp; Dash</li>
+              <li><strong>Right Joystick</strong> — Aim manually</li>
+              <li><strong>FIRE Button</strong> — Hold to shoot</li>
+              <li><strong>Top-Right Icon</strong> — Pause Mission</li>
+            </ul>
+          </div>
+        </div>
+        <div class="tips-strip">
+          Collect <strong>Cyan Crystals</strong> to level up and choose ship upgrades. Grab <strong>Repair
+            Kits</strong>, <strong>Shield Cells</strong>, and <strong>Overdrive Cores</strong> in the field.
+        </div>
+        <button id="btn-controls-back" class="btn btn-primary" type="button">BACK</button>
+      </div>
+    </section>
+
+    <!-- Settings Modal -->
+    <section id="screen-settings" class="overlay-screen hidden" aria-hidden="true">
+      <div class="modal-card">
+        <h2 class="modal-title">SYSTEM SETTINGS</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Mute All Audio</span>
+            <input id="setting-mute" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <span class="setting-slider-wrap">
+              <input id="setting-master-vol" class="pixel-slider" type="range" min="0" max="100" value="85" />
+              <strong id="val-master-vol" class="slider-val">85%</strong>
+            </span>
+          </label>
+          <label class="setting-row">
+            <span>Music Volume</span>
+            <span class="setting-slider-wrap">
+              <input id="setting-music-vol" class="pixel-slider" type="range" min="0" max="100" value="65" />
+              <strong id="val-music-vol" class="slider-val">65%</strong>
+            </span>
+          </label>
+          <label class="setting-row">
+            <span>SFX Volume</span>
+            <span class="setting-slider-wrap">
+              <input id="setting-sfx-vol" class="pixel-slider" type="range" min="0" max="100" value="85" />
+              <strong id="val-sfx-vol" class="slider-val">85%</strong>
+            </span>
+          </label>
+          <label class="setting-row">
+            <span>Screen Shake Effects</span>
+            <input id="setting-shake" type="checkbox" checked />
+          </label>
+          <div class="setting-row">
+            <span>Touch Controls</span>
+            <select id="setting-touch">
+              <option value="auto">Auto (Touch Devices)</option>
+              <option value="on">Always On</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-reset-records" class="btn btn-danger-outline" type="button">RESET HIGH SCORE</button>
+          <button id="btn-settings-back" class="btn btn-primary" type="button">DONE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hangar Bay (Permanent Tech Tree, Equipment, Ship Unlocks & Missions) -->
+    <section id="screen-shop" class="overlay-screen hidden" aria-hidden="true">
+      <div class="modal-card hangar-modal">
+        <h2 class="modal-title">HANGAR BAY</h2>
+        <div class="hangar-currencies">
+          <span>COINS: <strong id="shop-coins">0</strong></span>
+          <span>SALVAGE: <strong id="shop-salvage">0</strong></span>
+        </div>
+        <div class="hangar-tabs" role="tablist">
+          <button class="hangar-tab active" data-tab="tech" type="button">TECH</button>
+          <button class="hangar-tab" data-tab="equip" type="button">EQUIP</button>
+          <button class="hangar-tab" data-tab="ships" type="button">SHIPS</button>
+          <button class="hangar-tab" data-tab="missions" type="button">MISSIONS</button>
+        </div>
+        <div id="hangar-content" class="hangar-list"></div>
+        <p id="shop-status" class="tips-strip">Earn Space Coins and Salvage across runs to install permanent upgrades.</p>
+        <button id="btn-shop-back" class="btn btn-primary" type="button">BACK</button>
+      </div>
+    </section>
+
+    <!-- Upgrade Selection Modal -->
+    <section id="screen-upgrade" class="overlay-screen hidden" aria-hidden="true">
+      <div class="modal-card upgrade-modal">
+        <div class="brand-tag">CRYSTAL MATRIX CHARGED</div>
+        <h2 class="modal-title">SELECT SHIP UPGRADE</h2>
+        <p class="upgrade-hint">[1] [2] [3] PICK UPGRADE</p>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+      </div>
+    </section>
+
+    <!-- Pause Screen -->
+    <section id="screen-pause" class="overlay-screen hidden" aria-hidden="true">
+      <div class="modal-card compact-card">
+        <h2 class="modal-title">MISSION PAUSED</h2>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary btn-lg" type="button">RESUME</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART</button>
+          <button id="btn-pause-settings" class="btn btn-secondary" type="button">SETTINGS</button>
+          <button id="btn-pause-menu" class="btn btn-danger-outline" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Screen -->
+    <section id="screen-gameover" class="overlay-screen hidden" aria-hidden="true">
+      <div class="modal-card gameover-card">
+        <div id="gameover-badge" class="brand-tag hidden">NEW HIGH SCORE!</div>
+        <h2 class="modal-title gameover-title">HULL BREACHED</h2>
+        <div class="gameover-stats">
+          <div class="go-stat">
+            <span class="go-label">FINAL SCORE</span>
+            <span id="go-score" class="go-value accent-cyan">0</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">HIGH SCORE</span>
+            <span id="go-highscore" class="go-value">0</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">SURVIVAL TIME</span>
+            <span id="go-time" class="go-value">00:00</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">WAVE REACHED</span>
+            <span id="go-wave" class="go-value accent-purple">1</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">HOSTILES CLEARED</span>
+            <span id="go-kills" class="go-value">0</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">SHIP LEVEL</span>
+            <span id="go-level" class="go-value">1</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">SPACE COINS</span>
+            <span id="go-coins" class="go-value accent-cyan">+0</span>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-restart" class="btn btn-primary btn-lg" type="button">PLAY AGAIN</button>
+          <button id="btn-gameover-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="src/main.js?v=20261210-r5"></script>
+</body>
+
+</html>
